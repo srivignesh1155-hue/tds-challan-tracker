@@ -1,0 +1,9 @@
+TDS CHALLAN TRACKER
+Fresh copy: no client data.
+
+1. Install Python 3 and Google Chrome (once).
+2. Double-click  Support\Install Requirements.bat  (once).
+3. Double-click  IT Suite.vbs  to start. It opens in your browser at http://127.0.0.1:8780/
+4. Client master tab: add your deductors (or use Sample Excel and Import from Excel). Then TDS challans: tick deductors and Fetch from portal.
+
+Your data is created in the Data folder. It holds passwords in plain text - keep it private and never share it.

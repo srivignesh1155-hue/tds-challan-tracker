@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings — IT Suite</title>
+<link rel="stylesheet" href="/suite.css">
+<link rel="stylesheet" href="/nav.css">
+<style>.row{display:flex;gap:8px;flex-wrap:wrap;} .row input{flex:1;min-width:280px;} td.mono{word-break:break-all;} td:first-child{min-width:190px;}</style>
+</head>
+<body>
+<div class="page">
+  <h1>Settings</h1>
+  <p class="sub">Where each tool saves its files. Leave a box empty and save to go back to the default. Report data stays as JSON in the suite's data folder.</p>
+  <div id="list"></div>
+  <h2 style="margin-top:30px">Data files</h2>
+  <p class="sub">The JSON files behind the dashboards and reports. <b>clients.json holds portal passwords</b> - keep this folder private.</p>
+  <table><thead><tr><th>Data</th><th>Path</th><th>Last saved</th><th></th></tr></thead><tbody id="files"></tbody></table>
+  <p><button class="btn" id="openData">Open data folder</button></p>
+</div>
+<script src="/nav.js"></script>
+<script src="/common.js"></script>
+<script>
+topNav('settings');
+async function load(){
+  const {folders, files} = await api('/api/settings');
+  $('files').innerHTML = files.map(f => `<tr><td>${esc(f.label)}</td><td class="mono">${esc(f.path)}</td>
+    <td>${esc(f.saved || 'Not created yet')}</td><td><button class="btn small" data-path="${esc(f.path)}">Copy path</button></td></tr>`).join('');
+  $('list').innerHTML = folders.map(f => `<span class="label">${esc(f.label)}</span>
+    <div class="row" data-key="${f.key}"><input type="text" value="${esc(f.path)}" placeholder="${esc(f.default)}">
+      <button class="btn" data-do="browse">Browse…</button><button class="btn red" data-do="save">Save</button>
+      <button class="btn" data-do="open">Open</button></div>`).join('');
+}
+$('list').onclick = async e => {
+  const action = e.target.dataset.do;
+  if(!action) return;
+  const row = e.target.parentElement, key = row.dataset.key, input = row.querySelector('input');
+  try{
+    if(action === 'browse'){ const {path} = await api('/api/browse', {kind:'folder'}); if(path) input.value = path; else return; }
+    if(action === 'open') return await api('/api/open-folder', {key});
+    await api('/api/settings/set', {key, path: input.value});
+    await load();
+    popup('Saved', 'The folder has been saved.');
+  }catch(err){ fail(err); }
+};
+$('files').onclick = e => {
+  const path = e.target.dataset.path;
+  if(path) navigator.clipboard.writeText(path).then(() => popup('Copied', path)).catch(fail);
+};
+$('openData').onclick = () => api('/api/data/open', {}).catch(fail);
+load().catch(fail);
+</script>
+</body>
+</html>

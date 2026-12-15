@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tax Payments — IT Suite</title>
+<link rel="stylesheet" href="/nav.css">
+<style>
+  :root { --navy: #2d2b2b; --blue: #ec3013; --line: #d7d3d3; --muted: #605d5d; --bg: #f3f2f2; --accent: #ae1800; --field: #eae7e7; --salmon: #fff2ef; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13.5px "Segoe UI", Arial, sans-serif; color: #201e1d; background: var(--bg); display: flex; flex-wrap: wrap; align-content: flex-start; min-height: 100vh; }
+  .itnav { width: 100%; }
+  nav { width: 210px; flex: none; background: #fff; color: #201e1d; border-right: 1px solid var(--line); padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; }
+  .brand { font-size: 16px; font-weight: 700; padding: 0 8px 18px; line-height: 1.3; }
+  .brand small { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
+  nav button { text-align: left; background: transparent; border: 0; color: #201e1d; padding: 10px 12px; border-radius: 7px; }
+  nav button:hover { background: var(--salmon); color: var(--accent); }
+  nav button.on { background: var(--blue); color: #fff; font-weight: 600; }
+  nav .group { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); padding: 14px 12px 4px; }
+  #quit { margin-top: auto; border: 1px solid #201e1d; text-align: center; }
+  main { flex: 1; min-width: 0; padding: 20px 24px; }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 14px; margin: 20px 0 8px; }
+  .sub { color: var(--muted); margin: 2px 0 14px; }
+  .head { display: flex; justify-content: space-between; align-items: start; gap: 12px; flex-wrap: wrap; }
+  button, select, input { font: inherit; padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: inherit; }
+  button { cursor: pointer; }
+  input[type=checkbox] { accent-color: var(--blue); }
+  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+  button:disabled { opacity: .45; cursor: default; }
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+  .bar + .bar { margin-top: 10px; }
+  .bar label { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: var(--muted); }
+  .bar label > * { color: #201e1d; font-size: 13.5px; }
+  .bar label.inline { flex-direction: row; align-items: center; gap: 6px; color: #201e1d; font-size: 13.5px; padding-bottom: 6px; }
+  .push { margin-left: auto; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; border-top: 3px solid var(--blue); }
+  .card .k { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .card .v { font-size: 21px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .card .n { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .wrap { overflow: auto; max-height: 62vh; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; white-space: nowrap; }
+  thead { position: sticky; top: 0; z-index: 1; }
+  th { background: var(--field); font-size: 12px; white-space: nowrap; }
+  th[data-sort] { cursor: pointer; }
+  tbody tr:hover td { background: var(--salmon); }
+  tr.subtotal th { background: #ffe1da; font-size: 13px; }
+  tr.party td { background: var(--field); font-weight: 600; }
+  tr.grand td { background: #ffe1da; font-weight: 700; }
+  .num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .mono { font-family: Consolas, monospace; font-size: 12.5px; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 11.5px; white-space: nowrap; background: var(--field); color: #444040; }
+  .tag.ok { background: #dcf3e1; color: #17662a; } .tag.bad { background: #fde1e3; color: #9b0f1d; }
+  .tag.warn { background: #fdefcf; color: #805300; } .tag.info { background: var(--salmon); color: var(--accent); }
+  .zero { color: #9a968e; }
+  .msg-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); gap: 14px; align-items: start; }
+  @media (max-width: 1100px) { .msg-grid { grid-template-columns: 1fr; } }
+  #mOut { max-height: 75vh; overflow: auto; }
+  input.amount { width: 130px; text-align: right; }
+  textarea.message { width: 100%; font: 13px "Segoe UI", Arial, sans-serif; border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-bottom: 8px; resize: vertical; }
+  .searchbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
+  .searchbar input { flex: 1; min-width: 280px; padding: 9px 14px; font-size: 14px; border: 2px solid var(--blue); }
+  .searchbar span { color: var(--muted); }
+  .actions { display: flex; gap: 4px; }
+  button.small { padding: 2px 9px; font-size: 12px; }
+  button.danger { color: #9b0f1d; border-color: #e7b4b9; }
+  dialog { border: 1px solid var(--line); border-radius: 12px; padding: 20px 24px; width: 380px; }
+  dialog::backdrop { background: rgba(32, 30, 29, .45); }
+  dialog h2 { margin-top: 0; }
+  dialog label { display: flex; flex-direction: column; gap: 3px; margin-bottom: 10px; font-size: 12px; color: var(--muted); }
+  dialog label.inline { flex-direction: row; align-items: center; gap: 6px; font-size: 13.5px; color: inherit; margin-bottom: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; max-height: 110px; overflow: auto; color: var(--muted); }
+  .chips button { border: 0; background: none; padding: 0 0 0 6px; }
+  #log { height: 170px; overflow: auto; background: var(--navy); color: #eae7e7; padding: 10px; border-radius: 10px; font: 12px Consolas, monospace; white-space: pre-wrap; }
+  #jobbar { display: flex; gap: 12px; align-items: center; background: var(--salmon); border: 1px solid #f5b8ad; border-radius: 10px; padding: 8px 14px; margin-bottom: 12px; }
+  #jobbar progress { flex: 1; height: 10px; accent-color: var(--blue); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<nav>
+  <div class="brand">Tax Payments<small>Challans &amp; advance tax</small></div>
+  <button data-page="dash" class="on">Dashboard</button>
+  <button data-page="advance">Advance Tax</button>
+  <button data-page="messages">Client Messages</button>
+  <div class="group">Challans</div>
+  <button data-page="challans" data-act="1961">1961 Act</button>
+  <button data-page="challans" data-act="2025">2025 Act</button>
+  <div class="group">Reports</div>
+  <button data-page="summary">Party-wise Summary</button>
+  <div class="group">Setup</div>
+  <button data-page="clients">Clients &amp; Fetch</button>
+</nav>
+<main>
+  <div id="jobbar" hidden><strong id="jobText"></strong><progress id="jobProg"></progress><button id="stop">Stop</button></div>
+
+  <section id="dash">
+    <div class="head">
+      <div><h1>Dashboard</h1><div class="sub" id="dashSub"></div></div>
+      <div class="bar"><label>Financial year<select id="dFy"></select></label></div>
+    </div>
+    <div class="cards" id="dCards"></div>
+    <h2>Advance tax by instalment</h2>
+    <div class="cards" id="dInst"></div>
+    <h2>Year-wise totals</h2>
+    <div class="wrap"><table><thead><tr><th>Financial year</th><th class="num">Parties</th><th class="num">Advance tax</th>
+      <th class="num">Self-assessment</th><th class="num">Other</th><th class="num">Total paid (₹)</th></tr></thead><tbody id="dYears"></tbody></table></div>
+    <h2>Needs attention</h2>
+    <div class="cards" id="dAlerts"></div>
+  </section>
+
+  <section id="advance" hidden>
+    <h1>Advance Tax</h1>
+    <div class="sub">Instalment-wise position of each client, including those who have not paid (UP). Instalment is decided by the payment date.</div>
+    <div class="panel">
+      <div class="bar">
+        <label>Financial year<select id="aFy"></select></label>
+        <label>Client list<select id="aList"><option value="advance">Advance Tax list</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="all">All</option></select></label>
+        <label>Show<select id="aShow"><option value="">Everyone</option><option value="paid">Paid something</option><option value="none">UP (unpaid)</option><option value="pending">Not fetched yet</option></select></label>
+        <label>Search<input id="aSearch" placeholder="name or PAN"></label>
+        <button class="push" data-export="advance" data-format="xlsx">Download Excel</button>
+        <button data-export="advance" data-format="pdf">Download PDF</button>
+      </div>
+    </div>
+    <div class="wrap"><table><thead id="aHead"></thead><tbody id="aRows"></tbody></table></div>
+  </section>
+
+  <section id="messages" hidden>
+    <h1>Client Messages</h1>
+    <div class="sub">Pick the year and payment, type the amounts, then copy the message and send it.</div>
+    <div class="panel"><div class="bar">
+      <label>Financial year<select id="mFy"></select></label>
+      <label>Payment<select id="mKind">
+        <option value="i1">Advance Tax - 1st Installment</option><option value="i2">Advance Tax - 2nd Installment</option>
+        <option value="i3">Advance Tax - 3rd Installment</option><option value="i4">Advance Tax - 4th Installment</option>
+        <option value="final">Advance Tax - Final Payment</option><option value="self">Self Assessment Tax</option></select></label>
+      <label>Due date<input id="mDue" placeholder="leave blank to omit"></label>
+      <label>Challan<input id="mChallan" value="280" size="6"></label>
+      <label>Tax Applicable<select id="mTax"><option value="">Automatic (from PAN)</option><option value="0021">(0021) Other than Companies</option><option value="0020">(0020) Companies</option></select></label>
+      <label>Messages<select id="mMode"><option value="one">One message for all</option><option value="each">One message per client</option></select></label>
+    </div></div>
+    <div class="msg-grid">
+      <div>
+        <div class="searchbar">
+          <input id="mSearch" type="search" autocomplete="off" placeholder="🔍 Search name or PAN" aria-label="Search name or PAN">
+          <select id="mList" aria-label="Client list"><option value="advance">Active Advance Tax list</option><option value="active">All active clients</option></select>
+          <button id="mClear">Clear amounts</button>
+        </div>
+        <div class="wrap"><table>
+          <thead><tr><th>Client</th><th>PAN</th><th class="num">Advance paid this year (₹)</th><th class="num">Amount to pay (₹)</th></tr></thead>
+          <tbody id="mRows"></tbody>
+        </table></div>
+      </div>
+      <div id="mOut"></div>
+    </div>
+  </section>
+
+  <section id="challans" hidden>
+    <div class="head">
+      <h1 id="cTitle"></h1>
+      <div class="bar"><button data-export="challans" data-format="xlsx">Download Excel</button><button data-export="challans" data-format="pdf">Download PDF</button></div>
+    </div>
+    <div class="sub">Click a column heading to sort. The yellow line totals the rows that match your filters.</div>
+    <div class="panel"><div class="bar">
+      <label>Client<select id="fClient"></select></label>
+      <label><span id="yearLabel"></span><select id="fYear"></select></label>
+      <label>Type of Payment<select id="fType"></select></label>
+      <label>Instalment<select id="fInst"></select></label>
+      <label>Payment date from<input type="date" id="fFrom"></label>
+      <label>Payment date to<input type="date" id="fTo"></label>
+      <label>Search<input id="fText" placeholder="CIN, bank ref, name"></label>
+      <button id="fClear">Clear filters</button>
+    </div></div>
+    <div class="cards" id="cCards"></div>
+    <div class="wrap"><table>
+      <thead>
+        <tr class="subtotal"><th colspan="7" class="num" id="subLabel"></th><th class="num" id="subAmount"></th><th></th></tr>
+        <tr id="cHeadRow">
+          <th data-sort="name">Client</th><th data-sort="pan">PAN</th><th data-sort="cin">CIN</th><th data-sort="brn">Bank Ref No</th>
+          <th data-sort="year" id="yearHead"></th><th data-sort="type">Type of Payment</th><th data-sort="instalment">Instalment</th>
+          <th data-sort="amount" class="num">Amount (₹)</th><th data-sort="paid_at">Payment Date &amp; Time</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </section>
+
+  <section id="summary" hidden>
+    <div class="head">
+      <div><h1>Party-wise Summary</h1><div class="sub">Year-wise totals for each party. AY (1961 Act) and TY (2025 Act) are lined up by financial year.</div></div>
+      <div class="bar"><button data-export="summary" data-format="xlsx">Download Excel</button><button data-export="summary" data-format="pdf">Download PDF</button></div>
+    </div>
+    <div class="panel"><div class="bar">
+      <label>Party<select id="sClient"></select></label>
+      <label>Financial year<select id="sFy"></select></label>
+    </div></div>
+    <div class="wrap"><table><thead id="sHead"></thead><tbody id="sRows"></tbody></table></div>
+    <h2>Year-wise total</h2>
+    <div class="wrap"><table><thead id="sYearHead"></thead><tbody id="sYearRows"></tbody></table></div>
+  </section>
+
+  <section id="clients" hidden>
+    <h1>Clients &amp; Fetch</h1>
+    <div class="sub">Passwords stay in this app and are never shown or downloaded.</div>
+    <div class="bar" style="margin-bottom:12px">
+      <button class="primary" id="addClient">+ Add client</button>
+    </div>
+    <div class="panel">
+      <strong id="lTitle"></strong>
+      <div id="lChips" class="chips"></div>
+      <div class="bar">
+        <label>Financial year<select id="lFy"></select></label>
+        <button class="primary run" id="lRun">Fetch advance tax for my list</button>
+        <button class="run" id="lRunSel">For ticked clients</button>
+        <button class="run" id="lRunAll">For all active</button>
+        <button class="push" id="lAdd">Add ticked to list</button>
+        <button id="lRemove">Remove ticked from list</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="bar">
+        <label>Client list<select id="kList"><option value="active">Active</option><option value="inactive">Inactive</option><option value="all">All</option><option value="advance">Advance Tax list</option></select></label>
+        <label>Login status<select id="kStatus"><option value="">All</option><option>Not tried</option><option>Password OK</option><option>Password Incorrect</option><option>2FA / Aadhaar Enabled</option><option>Error / Unknown</option></select></label>
+        <button id="setActive">Mark selected Active</button>
+        <button id="setInactive">Mark selected Inactive</button>
+        <button class="danger" id="removeSel">Remove selected</button>
+        <button class="push" data-export="clients" data-format="xlsx">Download list (Excel)</button>
+        <button data-export="clients" data-format="pdf">PDF</button>
+      </div>
+      <div class="bar">
+        <label class="inline"><input type="checkbox" class="act" value="1961" checked> 1961 Act</label>
+        <label class="inline"><input type="checkbox" class="act" value="2025" checked> 2025 Act</label>
+        <button class="primary run" id="kRunSel">Fetch challans for selected</button>
+        <button class="run" id="kRunAll">Fetch for all active</button>
+      </div>
+    </div>
+    <div class="searchbar">
+      <input id="search" type="search" autocomplete="off" aria-label="Search clients by name or PAN"
+             placeholder="🔍 Search name or PAN…  (several at once: separate with commas; Enter ticks the matches)">
+      <button id="tickMatches">Tick matches</button>
+      <button id="clearTicks">Clear ticks</button>
+      <span id="kInfo"></span>
+    </div>
+    <div class="wrap" style="max-height:48vh"><table><thead id="kHead"></thead><tbody id="kRows"></tbody></table></div>
+  </section>
+
+  <dialog id="editor">
+    <form id="editForm">
+      <h2 id="eTitle"></h2>
+      <label>Name<input id="eName" required></label>
+      <label>PAN<input id="ePan" required maxlength="10" pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]" title="Like ABCDE1234F"></label>
+      <label><span id="ePwdLabel"></span><input id="ePwd" type="password" autocomplete="new-password"></label>
+      <label class="inline"><input type="checkbox" id="eShow"> Show what I type</label>
+      <label class="inline"><input type="checkbox" id="eActive"> Active</label>
+      <label class="inline"><input type="checkbox" id="eAdvance"> On my Advance Tax list</label>
+      <div class="bar"><button class="primary">Save</button><button type="button" id="eCancel">Cancel</button></div>
+    </form>
+  </dialog>
+
+  <div id="activity" hidden><h2>Activity</h2><div id="log"></div></div>
+</main>
+<script src="/nav.js"></script>
+<script>
+// One screen, two modules: Tax payments (by PAN) and TDS challans (by TAN).
+const TDS = location.pathname === "/tds-challans";
+const ID = TDS ? "TAN" : "PAN";
+topNav(TDS ? "tds-challans" : "payments");
+const TOKEN = "";
+const $ = id => document.getElementById(id);
+const parties = n => `${n} ${n === 1 ? "party" : "parties"}`;
+const money = n => Math.round(n).toLocaleString("en-IN");
+const sum = (list, key = "amount") => list.reduce((s, r) => s + r[key], 0);
+const dateTime = iso => iso ? new Date(iso).toLocaleString("en-GB", {day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"}) : "";
+const STATUS_CLASS = {"Password OK": "ok", "Password Incorrect": "bad", "2FA / Aadhaar Enabled": "warn", "Error / Unknown": "warn"};
+
+let data = {clients: [], rows: [], instalments: [], current_fy: ""};
+let page = "dash", act = "1961", version = -1, job = {running: false, done: 0, total: 0};
+let sort = {key: "paid_at", dir: -1}, shownRows = [];
+const selected = new Set(), filters = {"1961": {}, "2025": {}};
+
+async function call(path, body) {
+  const res = await fetch(TDS ? path.replace("/api/", "/api/tdsc/") : path, body === undefined ? {} :
+    {method: "POST", headers: {"X-Token": TOKEN}, body: JSON.stringify(body)});
+  if (!res.ok) throw new Error((await res.json()).error);
+  return res;
+}
+const api = async (path, body) => (await call(path, body)).json();
+const run = fn => async (...args) => { try { await fn(...args); } catch (e) { alert(e.message); } };
+
+/* ---------- small builders (always textContent, never HTML from data) ---------- */
+function el(tag, text = "", cls = "") {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+}
+function cell(tr, content, cls = "") {
+  const td = el("td", "", cls);
+  td.append(content);
+  tr.append(td);
+  return td;
+}
+const amount = (tr, n) => cell(tr, money(n), n ? "num" : "num zero");
+function headRow(thead, titles, numericFrom = 99, numericTo = 99) {
+  const tr = el("tr");
+  titles.forEach((t, i) => {
+    if (t === "PAN") t = ID; const th = el("th", "", i >= numericFrom && i <= numericTo ? "num" : ""); th.append(t); tr.append(th); });
+  thead.replaceChildren(tr);
+  return tr;
+}
+const card = (label, value, note = "") => {
+  const box = el("div", "", "card");
+  box.append(el("div", label, "k"), el("div", value, "v"), el("div", note, "n"));
+  return box;
+};
+const emptyRow = (body, text, span) => { const tr = el("tr"); cell(tr, text).colSpan = span; body.append(tr); };
+function options(select, pairs, current, all = "All") {
+  select.replaceChildren(...(all === null ? [] : [new Option(all, "")]), ...pairs.map(([v, t]) => new Option(t, v)));
+  select.value = pairs.some(p => p[0] === current) ? current : (all === null ? pairs[0]?.[0] : "");
+}
+const byName = (a, b) => a.name.localeCompare(b.name);
+const clientPairs = pans => data.clients.filter(c => pans.has(c.pan)).sort(byName).map(c => [c.pan, `${c.name} (${c.pan})`]);
+const instLabel = key => (data.instalments.find(i => i[0] === key) || [0, key === "other_date" ? "Outside year" : ""])[1];
+const fyList = () => [...new Set([data.current_fy, ...data.rows.map(r => r.fy)])].filter(Boolean).sort().reverse();
+const actFor = fy => +fy.slice(0, 4) >= 2026 ? "2025" : "1961";
+const inList = (c, list) => list === "all" || (list === "advance" ? c.advance : c.active === (list === "active"));
+const onList = () => data.clients.filter(c => c.advance).sort(byName);
+
+/* ---------- dashboard ---------- */
+function renderDash() {
+  options($("dFy"), fyList().map(f => [f, f]), $("dFy").value || data.current_fy, null);
+  const fy = $("dFy").value, rows = data.rows.filter(r => r.fy === fy);
+  if (TDS) return renderTdsDash(rows, fy);
+  const adv = rows.filter(r => r.category === "advance"), self = rows.filter(r => r.category === "self");
+  const active = data.clients.filter(c => c.active);
+  $("dashSub").textContent = `${data.clients.length} clients (${active.length} active) · ${data.rows.length} challans stored`;
+  $("dCards").replaceChildren(
+    card("Total tax paid", "₹ " + money(sum(rows)), `${rows.length} challan(s) in ${fy}`),
+    card("Advance tax", "₹ " + money(sum(adv)), parties(new Set(adv.map(r => r.pan)).size)),
+    card("Self-assessment tax", "₹ " + money(sum(self)), parties(new Set(self.map(r => r.pan)).size)),
+    card("Parties with payments", String(new Set(rows.map(r => r.pan)).size), `of ${data.clients.length} clients`));
+  $("dInst").replaceChildren(...data.instalments.map(([key, label, window]) => {
+    const list = adv.filter(r => r.instalment === key);
+    return card(label, "₹ " + money(sum(list)), `${window} · ${parties(new Set(list.map(r => r.pan)).size)}`);
+  }));
+
+  $("dYears").replaceChildren();
+  for (const y of [...new Set(data.rows.map(r => r.fy))].sort().reverse()) {
+    const list = data.rows.filter(r => r.fy === y), tr = el("tr");
+    cell(tr, y);
+    cell(tr, String(new Set(list.map(r => r.pan)).size), "num");
+    for (const kind of ["advance", "self", "other"]) amount(tr, sum(list.filter(r => r.category === kind)));
+    amount(tr, sum(list));
+    $("dYears").append(tr);
+  }
+  if (!data.rows.length) emptyRow($("dYears"), "No challans yet. Use Clients & Fetch.", 6);
+
+  renderAlerts();
+}
+function renderAlerts() {
+  const active = data.clients.filter(c => c.active);
+  const count = fn => String(active.filter(fn).length);
+  $("dAlerts").replaceChildren(
+    card("Wrong password", count(c => c.status === "Password Incorrect"), "active clients"),
+    card("2FA / Aadhaar", count(c => c.status === "2FA / Aadhaar Enabled"), "need manual login"),
+    card("Login errors", count(c => c.status === "Error / Unknown"), "try again"),
+    card("Never fetched", count(c => !Object.keys(c.fetched).length), "active clients"));
+}
+
+// TDS dashboard: the same layout, by quarter instead of advance tax instalment
+const quarterSum = (list, key) => sum(list.filter(r => r.instalment === key));
+function renderTdsDash(rows, fy) {
+  $("dashSub").textContent = `${data.clients.length} deductors (${data.clients.filter(c => c.active).length} active) · ${data.rows.length} challans stored`;
+  $("dCards").replaceChildren(
+    card("Total TDS paid", "₹ " + money(sum(rows)), fy),
+    card("Challans", String(rows.length), fy),
+    card("Deductors with payments", String(new Set(rows.map(r => r.pan)).size), `of ${data.clients.length}`));
+  $("dInst").replaceChildren(...data.instalments.map(([key, label, window]) => {
+    const list = rows.filter(r => r.instalment === key);
+    return card(label, "₹ " + money(sum(list)), `${window} · ${list.length} challan(s) · ${parties(new Set(list.map(r => r.pan)).size)}`);
+  }));
+  const keys = data.instalments.map(i => i[0]);
+  headRow($("dYears").parentElement.tHead, ["Financial year", "Parties", ...data.instalments.map(i => `${i[1]} (${i[2]})`), "Total paid (₹)"], 1, 99);
+  $("dYears").replaceChildren();
+  for (const y of [...new Set(data.rows.map(r => r.fy))].sort().reverse()) {
+    const list = data.rows.filter(r => r.fy === y), tr = el("tr");
+    cell(tr, y);
+    cell(tr, String(new Set(list.map(r => r.pan)).size), "num");
+    keys.forEach(k => amount(tr, quarterSum(list, k)));
+    amount(tr, sum(list));
+    $("dYears").append(tr);
+  }
+  if (!data.rows.length) emptyRow($("dYears"), "No challans yet. Use Clients & Fetch.", keys.length + 3);
+  renderAlerts();
+}
+
+/* ---------- advance tax ---------- */
+function advanceLines() {
+  const fy = $("aFy").value, actKey = actFor(fy), q = $("aSearch").value.trim().toLowerCase();
+  const paid = {};
+  for (const r of data.rows) {
+    if (r.fy !== fy || r.category !== "advance") continue;
+    const entry = paid[r.pan] ||= {total: 0};
+    entry[r.instalment] = (entry[r.instalment] || 0) + r.amount;
+    entry.total += r.amount;
+  }
+  return data.clients
+    .filter(c => inList(c, $("aList").value) && `${c.name} ${c.pan}`.toLowerCase().includes(q))
+    .map(c => ({...c, paid: paid[c.pan] || {total: 0}, fetchedAt: c.fetched[actKey] || "", checkedAt: checkedAt(c, fy)}))
+    .filter(c => !$("aShow").value
+      || ($("aShow").value === "paid" && c.paid.total > 0)
+      || ($("aShow").value === "none" && c.checkedAt && !c.paid.total)
+      || ($("aShow").value === "pending" && !c.checkedAt))
+    .sort(byName);
+}
+
+function selectBox(pan, redraw) {
+  const box = Object.assign(el("input"), {type: "checkbox", checked: selected.has(pan)});
+  box.onchange = () => { box.checked ? selected.add(pan) : selected.delete(pan); redraw(); };
+  return box;
+}
+function selectAllBox(list, redraw) {
+  const box = Object.assign(el("input"), {type: "checkbox", title: "Select all shown",
+    checked: list.length > 0 && list.every(c => selected.has(c.pan) || c.status === "Password Incorrect")});
+  // wrong passwords are left out of "select all" so accounts do not get locked
+  box.onchange = () => { for (const c of list) box.checked && c.status !== "Password Incorrect" ? selected.add(c.pan) : selected.delete(c.pan); redraw(); };
+  return box;
+}
+
+let listChosen = false;
+// first day of each payment window
+const windowOpens = (fy, key) => {
+  const y = +fy.slice(0, 4);
+  return {i1: `${y}-04-01`, i2: `${y}-06-16`, i3: `${y}-09-16`, i4: `${y}-12-16`, final: `${y + 1}-03-16`}[key];
+};
+const nil = () => Object.assign(el("span", "UP", "tag bad"), {title: "Unpaid"});
+// when a client's year was last checked: the saved fetch, or a good login this year that saved no challans
+const checkedAt = (c, fy) => c.fetched[actFor(fy)]
+  || (fy === data.current_fy && c.status === "Password OK" && !Object.keys(c.fetched).length ? c.last_run : "");
+
+function renderAdvance() {
+  if (!listChosen) $("aList").value = onList().length ? "advance" : "active";
+  options($("aFy"), fyList().map(f => [f, f]), $("aFy").value || data.current_fy, null);
+  const lines = advanceLines(), buckets = data.instalments;
+  const outside = lines.some(c => c.paid.other_date);
+  const keys = [...buckets.map(b => b[0]), ...(outside ? ["other_date"] : [])];
+  const titles = ["Client", "PAN", ...keys.map(instLabel), "Total (₹)", "Fetched on"];
+  headRow($("aHead"), titles, 2, 2 + keys.length);
+  const total = el("tr", "", "subtotal");
+  const label = el("th", `SUBTOTAL · ${lines.length} client(s)`, "num");
+  label.colSpan = 2;
+  total.append(label, ...keys.map(k => el("th", money(lines.reduce((s, c) => s + (c.paid[k] || 0), 0)), "num")),
+               el("th", money(lines.reduce((s, c) => s + c.paid.total, 0)), "num"), el("th"));
+  $("aHead").prepend(total);
+
+  $("aRows").replaceChildren();
+  for (const c of lines) {
+    const tr = el("tr");
+    cell(tr, c.name); cell(tr, c.pan, "mono");
+    // blank after a check means unpaid; before a fetch we do not know
+    for (const k of keys) {
+      if (c.paid[k]) amount(tr, c.paid[k]);
+      else if (c.checkedAt && c.checkedAt.slice(0, 10) >= windowOpens($("aFy").value, k)) cell(tr, nil(), "num");
+      else cell(tr, "—", "num zero");
+    }
+    if (c.paid.total) amount(tr, c.paid.total);
+    else cell(tr, c.checkedAt ? nil() : "—", "num zero");
+    cell(tr, c.fetchedAt ? dateTime(c.fetchedAt) : el("span", c.status === "Password Incorrect" ? "Wrong password" : "Not fetched", "tag warn"));
+    $("aRows").append(tr);
+  }
+  if (!lines.length) emptyRow($("aRows"), "No clients match.", titles.length);
+}
+
+/* ---------- challans ---------- */
+function renderChallans() {
+  const rows = data.rows.filter(r => r.act === act), f = filters[act];
+  const unique = key => [...new Set(rows.map(r => r[key]))].filter(Boolean).sort();
+  options($("fClient"), clientPairs(new Set(rows.map(r => r.pan))), f.client);
+  options($("fYear"), unique("year").reverse().map(v => [v, v]), f.year);
+  options($("fType"), unique("type").map(v => [v, v]), f.type);
+  options($("fInst"), data.instalments.map(i => [i[0], `${i[1]} (${i[2]})`]), f.inst);
+  $("fFrom").value = f.from || "";
+  $("fTo").value = f.to || "";
+  $("fText").value = f.text || "";
+  const yearName = act === "1961" ? "Assessment Year" : "Tax Year";
+  $("yearLabel").textContent = $("yearHead").textContent = yearName;
+  $("cTitle").textContent = `Challans · ${act} Act`;
+
+  const q = (f.text || "").toLowerCase();
+  shownRows = rows.filter(r =>
+    (!$("fClient").value || r.pan === $("fClient").value) &&
+    (!$("fYear").value || r.year === $("fYear").value) &&
+    (!$("fType").value || r.type === $("fType").value) &&
+    (!$("fInst").value || r.instalment === $("fInst").value) &&
+    (!f.from || r.paid_at.slice(0, 10) >= f.from) &&
+    (!f.to || (r.paid_at && r.paid_at.slice(0, 10) <= f.to)) &&
+    (!q || `${r.cin} ${r.brn} ${r.name} ${r.pan}`.toLowerCase().includes(q)));
+  shownRows.sort((a, b) => sort.dir * (sort.key === "amount" ? a.amount - b.amount : String(a[sort.key]).localeCompare(String(b[sort.key]))));
+
+  $("subLabel").textContent = `SUBTOTAL of ${shownRows.length} filtered row(s)`;
+  $("subAmount").textContent = money(sum(shownRows));
+  if (TDS) $("cCards").replaceChildren(
+    card("Filtered total", "₹ " + money(sum(shownRows)), `${shownRows.length} of ${rows.length} challans`),
+    ...data.instalments.map(([key, label, window]) => card(`${label} (${window})`, "₹ " + money(quarterSum(shownRows, key)))),
+    card("Parties", String(new Set(shownRows.map(r => r.pan)).size)));
+  else $("cCards").replaceChildren(
+    card("Filtered total", "₹ " + money(sum(shownRows)), `${shownRows.length} of ${rows.length} challans`),
+    card("Advance tax", "₹ " + money(sum(shownRows.filter(r => r.category === "advance")))),
+    card("Self-assessment tax", "₹ " + money(sum(shownRows.filter(r => r.category === "self")))),
+    card("Parties", String(new Set(shownRows.map(r => r.pan)).size)));
+  document.querySelectorAll("#cHeadRow th").forEach(th => {
+    th.dataset.title ||= th.textContent;
+    const title = th.dataset.sort === "year" ? yearName : th.dataset.title;
+    th.textContent = title + (th.dataset.sort === sort.key ? (sort.dir > 0 ? " ▲" : " ▼") : "");
+  });
+
+  $("rows").replaceChildren();
+  for (const r of shownRows) {
+    const tr = el("tr");
+    cell(tr, r.name); cell(tr, r.pan, "mono"); cell(tr, r.cin, "mono"); cell(tr, r.brn); cell(tr, r.year);
+    cell(tr, el("span", r.type, "tag " + ({advance: "info", self: "ok"}[r.category] || "")));
+    cell(tr, r.instalment ? el("span", instLabel(r.instalment), "tag") : "");
+    amount(tr, r.amount); cell(tr, dateTime(r.paid_at));
+    $("rows").append(tr);
+  }
+  if (!shownRows.length) emptyRow($("rows"), rows.length ? "No challans match these filters." : "No challans saved yet. Use Clients & Fetch.", 9);
+}
+
+/* ---------- party summary ---------- */
+let summaryTicket = 0;
+async function renderSummary() {
+  options($("sClient"), clientPairs(new Set(data.rows.map(r => r.pan))), $("sClient").value);
+  options($("sFy"), [...new Set(data.rows.map(r => r.fy))].sort().reverse().map(f => [f, f]), $("sFy").value);
+  const ticket = ++summaryTicket;
+  const s = await api("/api/summary", {pan: $("sClient").value, fy: $("sFy").value});
+  if (ticket !== summaryTicket) return;
+  const outside = s.grand.other_date > 0;
+  const keys = [...data.instalments.map(i => i[0]), ...(TDS ? ["total"] : [...(outside ? ["other_date"] : []), "advance", "self", "other", "total"])];
+  const names = TDS ? [...data.instalments.map(i => `${i[1]} (${i[2]})`), "Total Paid (₹)"]
+    : [...data.instalments.map(i => i[1]), ...(outside ? ["Outside year"] : []), "Total Advance", "Self-Assessment", "Other", "Total Paid (₹)"];
+  const line = (body, lead, values, cls = "") => {
+    const tr = el("tr", "", cls);
+    lead.forEach(v => cell(tr, v));
+    keys.forEach(k => amount(tr, values[k]));
+    body.append(tr);
+  };
+  headRow($("sHead"), ["Party", "PAN", "Financial year", "Return year", ...names], 4, 99);
+  headRow($("sYearHead"), ["Financial year", "Parties", ...names], 2, 99);
+  const grandTop = el("tr", "", "subtotal");
+  const label = el("th", "GRAND TOTAL", "num");
+  label.colSpan = 4;
+  grandTop.append(label, ...keys.map(k => el("th", money(s.grand[k]), "num")));
+  $("sHead").prepend(grandTop);
+
+  $("sRows").replaceChildren();
+  $("sYearRows").replaceChildren();
+  for (const p of s.parties) {
+    for (const y of p.years) line($("sRows"), [y.name, y.pan, y.fy, y.returns], y);
+    line($("sRows"), [p.name + " · Total", p.pan, "", ""], p.total, "party");
+  }
+  for (const y of s.years) line($("sYearRows"), [y.fy, String(y.parties)], y);
+  if (s.parties.length) line($("sYearRows"), ["TOTAL", ""], s.grand, "grand");
+  else emptyRow($("sRows"), "No challans saved yet.", keys.length + 4);
+}
+
+/* ---------- clients ---------- */
+const searchTerms = () => $("search").value.toLowerCase().split(/[,;\n\t]+/).map(t => t.trim()).filter(Boolean);
+function matches(c, terms) {
+  const text = `${c.name} ${c.pan}`.toLowerCase();
+  return !terms.length || terms.some(t => text.includes(t));
+}
+function shownClients() {
+  const terms = searchTerms(), status = $("kStatus").value;
+  return data.clients.filter(c => inList(c, $("kList").value)
+    && (!status || (c.status || "Not tried") === status)
+    && matches(c, terms)).sort(byName);
+}
+
+function renderList() {
+  const list = onList(), skipped = list.filter(c => !runnable(c)).length;
+  options($("lFy"), fyList().map(f => [f, f]), $("lFy").value || data.current_fy, null);
+  $("lTitle").textContent = `My Advance Tax list · ${list.length} client(s)`
+    + (skipped ? ` · ${skipped} will be skipped (inactive, wrong password or none saved)` : "");
+  $("lChips").replaceChildren(...list.map(c => {
+    const chip = el("span", c.name, "tag " + (runnable(c) ? "info" : "warn"));
+    const remove = el("button", "×");
+    remove.title = `Remove ${c.name} from the list`;
+    remove.onclick = run(() => api("/api/advlist", {pans: [c.pan], on: false}));
+    chip.append(remove);
+    return chip;
+  }));
+  if (!list.length) $("lChips").textContent = "Empty. Tick clients in the table below, then click “Add ticked to list”. It is saved for next time.";
+}
+
+function renderClients() {
+  const list = shownClients();
+  renderList();
+  const titles = [selectAllBox(list, renderClients), "Name", "PAN", "List", "Advance Tax list", "Login status", "Last run", "Challans", "Total paid (₹)", "Actions"];
+  if (TDS) titles.splice(4, 1);
+  headRow($("kHead"), titles, TDS ? 6 : 7, TDS ? 7 : 8);
+  $("kRows").replaceChildren();
+  for (const c of list) {
+    const tr = el("tr"), mine = data.rows.filter(r => r.pan === c.pan);
+    cell(tr, selectBox(c.pan, renderClients));
+    cell(tr, c.name);
+    cell(tr, c.pan, "mono");
+    cell(tr, el("span", c.active ? "Active" : "Inactive", "tag " + (c.active ? "ok" : "")));
+    const onIt = Object.assign(el("input"), {type: "checkbox", checked: c.advance, title: "On the Advance Tax list"});
+    onIt.onchange = run(() => api("/api/advlist", {pans: [c.pan], on: onIt.checked}));
+    if (!TDS) cell(tr, onIt);
+    cell(tr, el("span", c.status || "Not tried", "tag " + (STATUS_CLASS[c.status] || "")));
+    cell(tr, dateTime(c.last_run));
+    cell(tr, String(mine.length), "num");
+    if (!mine.length && (Object.keys(c.fetched).length || c.status === "Password OK")) cell(tr, nil(), "num");
+    else amount(tr, sum(mine));
+    const action = (label, onclick, cls = "small") => Object.assign(el("button", label, cls), {onclick});
+    const actions = el("div", "", "actions");
+    actions.append(
+      action("Edit", () => openEditor(c)),
+      action(c.active ? "Deactivate" : "Activate", run(async () => {
+        await api("/api/active", {pans: [c.pan], active: !c.active});
+        await refresh();
+      })),
+      action("Remove", run(() => removeClients([c.pan], c.name)), "small danger"));
+    cell(tr, actions);
+    $("kRows").append(tr);
+  }
+  if (!list.length) emptyRow($("kRows"), "No clients match.", titles.length);
+  const terms = searchTerms();
+  const hidden = terms.length ? data.clients.filter(c => matches(c, terms)).length - list.length : 0;
+  $("kInfo").textContent = `${list.length} shown · ${selected.size} ticked`
+    + (hidden ? ` · ${hidden} more match outside the current filters` : "");
+  buttons();
+}
+
+/* ---------- client messages ---------- */
+const ORDINAL = {i1: "First Installment", i2: "Second Installment", i3: "Third Installment", i4: "Fourth Installment", final: "Final Payment"};
+let amounts = {}, messageKey = "";   // amounts are remembered per year + payment
+const storeName = () => (TDS ? "tds-amounts|" : "amounts|") + messageKey;
+
+function defaultDue(fy, kind) {
+  const y = +fy.slice(0, 4);
+  return {i1: `15th June ${y}`, i2: `15th September ${y}`, i3: `15th December ${y}`,
+          i4: `15th March ${y + 1}`, final: `31st March ${y + 1}`}[kind] || "";
+}
+function nextPayment() {
+  const d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();
+  if (md >= 401) return md <= 615 ? "i1" : md <= 915 ? "i2" : md <= 1215 ? "i3" : "i4";
+  return md <= 315 ? "i4" : "final";
+}
+function messageText(fy, kind, taxCode, list) {
+  const y = +fy.slice(0, 4), self = kind === "self";
+  const lines = [
+    `${self ? "Self Assessment Tax" : "Advance Tax : " + ORDINAL[kind]}${self ? " :" : ""} AY ${String(y + 1).slice(2)}-${String(y + 2).slice(2)}`,
+    `Applicable Income Tax Act : Income-tax Act, ${actFor(fy)}`,
+    `Challan ${$("mChallan").value.trim()}`,
+    `Tax Applicable  : (${taxCode}) Income Tax (${taxCode === "0020" ? "Companies" : "Other than Companies"})`,
+    `Type of Payment : ${self ? "(300) Self Assessment Tax" : "(100) Advance Tax"}`,
+    `Assessment Year : ${y + 1}-${y + 2}`,
+    `Financial Year / Tax Year : ${y}-${y + 1}`,
+    "", "",
+    list.map(c => `${c.name} - Rs. ${money(amounts[c.pan])}`).join("\n\n"),
+  ];
+  if ($("mDue").value.trim()) lines.push("", "", `Due Date : ${$("mDue").value.trim()}`);
+  return lines.join("\n");
+}
+
+async function copy(box, button) {
+  try { await navigator.clipboard.writeText(box.value); }
+  catch (e) { box.select(); document.execCommand("copy"); }
+  button.textContent = "Copied ✓";
+  setTimeout(() => button.textContent = "Copy message", 1800);
+}
+
+function renderOutput() {
+  const fy = $("mFy").value, kind = $("mKind").value;
+  const list = data.clients.filter(c => c.active && amounts[c.pan] > 0).sort(byName);
+  // companies (4th letter of PAN is C) pay under a different code, so they get their own message
+  const codeFor = c => $("mTax").value || (c.holder[3] === "C" ? "0020" : "0021");
+  const groups = $("mMode").value === "each" ? list.map(c => [c])
+    : ["0021", "0020"].map(code => list.filter(c => codeFor(c) === code)).filter(g => g.length);
+
+  $("mOut").replaceChildren(el("div", list.length
+    ? `${groups.length} message(s) · ${list.length} client(s) · Total ₹ ${money(list.reduce((s, c) => s + amounts[c.pan], 0))}`
+    : "Type an amount against a client to create the message.", "sub"));
+  for (const group of groups) {
+    const box = el("textarea", "", "message");
+    box.value = messageText(fy, kind, codeFor(group[0]), group);
+    box.rows = box.value.split("\n").length + 1;
+    const button = el("button", "Copy message", "primary");
+    button.onclick = () => copy(box, button);
+    const panel = el("div", "", "panel");
+    panel.append(box, button);
+    $("mOut").append(panel);
+  }
+}
+
+function renderMessages() {
+  if (!$("mKind").dataset.ready) {
+    $("mKind").value = nextPayment();
+    $("mList").value = onList().some(c => c.active) ? "advance" : "active";
+    $("mKind").dataset.ready = "1";
+  }
+  const fys = [...new Set([...fyList(), ...[0, 1, 2].map(n => {
+    const y = +data.current_fy.slice(0, 4) - n;
+    return `${y}-${String(y + 1).slice(2)}`;
+  })])].sort().reverse();
+  options($("mFy"), fys.map(f => [f, `${f} (AY ${+f.slice(0, 4) + 1}-${String(+f.slice(0, 4) + 2).slice(2)})`]),
+          $("mFy").value || data.current_fy, null);
+  const key = `${$("mFy").value}|${$("mKind").value}`;
+  if (key !== messageKey) {
+    messageKey = key;
+    try { amounts = JSON.parse(localStorage.getItem(storeName())) || {}; } catch (e) { amounts = {}; }
+    $("mDue").value = defaultDue($("mFy").value, $("mKind").value);
+  }
+
+  const q = $("mSearch").value.trim().toLowerCase();
+  const list = data.clients.filter(c => c.active && ($("mList").value === "active" || c.advance)
+    && `${c.name} ${c.pan}`.toLowerCase().includes(q)).sort(byName);
+  $("mRows").replaceChildren();
+  for (const c of list) {
+    const tr = el("tr");
+    cell(tr, c.name); cell(tr, c.pan, "mono");
+    const already = sum(data.rows.filter(r => r.pan === c.pan && r.fy === $("mFy").value && r.category === "advance"));
+    if (already) amount(tr, already);
+    else cell(tr, checkedAt(c, $("mFy").value) ? nil() : "Not fetched", "num zero");
+    const input = Object.assign(el("input"), {type: "number", min: 0, step: 1, value: amounts[c.pan] || "", className: "amount"});
+    input.setAttribute("aria-label", "Amount for " + c.name);
+    input.oninput = () => {
+      const n = Math.round(+input.value);
+      n > 0 ? amounts[c.pan] = n : delete amounts[c.pan];
+      localStorage.setItem(storeName(), JSON.stringify(amounts));
+      renderOutput();
+    };
+    // Enter jumps to the next client's amount
+    input.onkeydown = e => { if (e.key === "Enter") tr.nextElementSibling?.querySelector("input").focus(); };
+    cell(tr, input, "num");
+    $("mRows").append(tr);
+  }
+  if (!list.length) emptyRow($("mRows"), $("mList").value === "advance" && !q
+    ? "Your Advance Tax list has no active client. Add clients in Clients & Fetch, or choose All active clients." : "No clients match.", 4);
+  renderOutput();
+}
+
+/* ---------- page control ---------- */
+const renderers = {dash: renderDash, advance: renderAdvance, challans: renderChallans, summary: run(renderSummary), clients: renderClients, messages: renderMessages};
+
+function buttons() {
+  document.querySelectorAll(".run").forEach(b => b.disabled = job.running);
+}
+function showJob() {
+  $("jobbar").hidden = !job.running;
+  $("jobText").textContent = `Fetching ${Math.min(job.done + 1, job.total)} of ${job.total}`;
+  $("jobProg").max = job.total || 1;
+  $("jobProg").value = job.done;
+  buttons();
+}
+async function refresh() {
+  data = await api("/api/data");
+  renderers[page]();
+}
+async function poll() {
+  try {
+    job = await api("/api/job");
+    const log = $("log"), text = job.log.join("\n");
+    if (log.textContent !== text) { log.textContent = text; log.scrollTop = log.scrollHeight; }
+    $("activity").hidden = !text || !["advance", "clients"].includes(page);
+    if (job.version !== version) { await refresh(); version = job.version; }
+    showJob();
+  } catch (e) {
+    $("jobbar").hidden = false;
+    $("jobText").textContent = "The app is not running. Start it again from its shortcut.";
+  }
+  setTimeout(poll, 1500);
+}
+
+document.querySelectorAll("body > nav button[data-page]").forEach(tab => tab.onclick = () => {
+  document.querySelectorAll("body > nav button[data-page]").forEach(t => t.classList.toggle("on", t === tab));
+  page = tab.dataset.page;
+  act = tab.dataset.act || act;
+  Object.keys(renderers).forEach(id => $(id).hidden = id !== page);
+  $("activity").hidden = !$("log").textContent || !["advance", "clients"].includes(page);
+  renderers[page]();
+});
+
+for (const [id, key] of [["fClient", "client"], ["fYear", "year"], ["fType", "type"], ["fInst", "inst"], ["fFrom", "from"], ["fTo", "to"]])
+  $(id).onchange = () => { filters[act][key] = $(id).value; renderChallans(); };
+$("fText").oninput = () => { filters[act].text = $("fText").value; renderChallans(); };
+$("fClear").onclick = () => { filters[act] = {}; renderChallans(); };
+document.querySelectorAll("#cHeadRow th").forEach(th => th.onclick = () => {
+  sort = {key: th.dataset.sort, dir: sort.key === th.dataset.sort ? -sort.dir : 1};
+  renderChallans();
+});
+$("dFy").onchange = renderDash;
+for (const id of ["mFy", "mKind", "mList"]) $(id).onchange = renderMessages;
+for (const id of ["mTax", "mMode"]) $(id).onchange = renderOutput;
+for (const id of ["mDue", "mChallan"]) $(id).oninput = renderOutput;
+$("mSearch").oninput = renderMessages;
+$("mClear").onclick = () => {
+  if (!confirm("Clear all amounts for this year and payment?")) return;
+  amounts = {};
+  localStorage.removeItem(storeName());
+  renderMessages();
+};
+for (const id of ["aFy", "aShow"]) $(id).onchange = renderAdvance;
+$("aList").onchange = () => { listChosen = true; renderAdvance(); };
+$("aSearch").oninput = renderAdvance;
+for (const id of ["sClient", "sFy"]) $(id).onchange = renderers.summary;
+for (const id of ["kList", "kStatus"]) $(id).onchange = renderClients;
+$("search").oninput = renderClients;
+function tickMatches() {
+  if (!searchTerms().length) return;
+  // as with "select all", wrong passwords are only ticked by hand (or when they are the single match)
+  const list = shownClients();
+  for (const c of list) if (list.length === 1 || c.status !== "Password Incorrect") selected.add(c.pan);
+  renderClients();
+}
+$("tickMatches").onclick = tickMatches;
+$("search").onkeydown = event => { if (event.key === "Enter") { event.preventDefault(); tickMatches(); $("search").select(); } };
+$("clearTicks").onclick = () => { selected.clear(); renderClients(); };
+
+/* ---------- actions ---------- */
+async function setList(pans, on) {
+  if (!pans.length) return alert("Tick at least one client in the table below first.");
+  await api("/api/advlist", {pans, on});
+  selected.clear();
+  await refresh();
+}
+
+async function startRun(body, count, none = "Select at least one client first.") {
+  if (!count) return alert(none);
+  if (count > 1 && !confirm(`Log in to the portal for ${count} client(s)? This takes roughly 1-2 minutes each.`)) return;
+  const r = await api("/api/fetch", body);
+  job = {...job, running: true, done: 0, total: r.total};
+  showJob();
+}
+const runnable = c => c.active && c.status !== "Password Incorrect" && c.has_password;
+const allActive = () => data.clients.filter(runnable).length;
+const chosenActs = () => [...document.querySelectorAll(".act:checked")].map(b => b.value);
+$("lRun").onclick = run(() => startRun({list: "advance", fy: $("lFy").value}, onList().filter(runnable).length,
+  "Your Advance Tax list has no active client to fetch. Tick clients and add them to the list first."));
+$("lRunSel").onclick = run(() => startRun({pans: [...selected], fy: $("lFy").value}, selected.size));
+$("lRunAll").onclick = run(() => startRun({all: true, fy: $("lFy").value}, allActive()));
+$("lAdd").onclick = run(() => setList([...selected], true));
+$("lRemove").onclick = run(() => setList([...selected], false));
+$("kRunSel").onclick = run(() => startRun({pans: [...selected], acts: chosenActs()}, selected.size));
+$("kRunAll").onclick = run(() => startRun({all: true, acts: chosenActs()}, allActive()));
+$("stop").onclick = run(() => api("/api/stop", {}));
+
+for (const [id, active] of [["setActive", true], ["setInactive", false]])
+  $(id).onclick = run(async () => {
+    if (!selected.size) return alert("Select at least one client first.");
+    if (!confirm(`Mark ${selected.size} selected client(s) ${active ? "Active" : "Inactive"}?`)) return;
+    await api("/api/active", {pans: [...selected], active});
+    selected.clear();
+    await refresh();
+  });
+
+document.querySelectorAll("[data-export]").forEach(button => button.onclick = run(async () => {
+  const kind = button.dataset.export;
+  const body = {kind, format: button.dataset.format};
+  if (kind === "challans") body.keys = shownRows.map(r => r.key);
+  if (kind === "summary") Object.assign(body, {pan: $("sClient").value, fy: $("sFy").value});
+  if (kind === "advance") Object.assign(body, {fy: $("aFy").value, pans: advanceLines().map(c => c.pan)});
+  if (kind === "clients") body.pans = shownClients().map(c => c.pan);
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = "Preparing…";
+  try {
+    const r = await api("/api/export", body);
+    alert("Saved to\n" + r.path);
+  } finally {
+    button.disabled = false;
+    button.textContent = label;
+  }
+}));
+
+let editing = null;
+function openEditor(c) {
+  editing = c || null;
+  $("editForm").reset();
+  $("eTitle").textContent = c ? "Edit client" : "Add client";
+  $("eName").value = c ? c.name : "";
+  $("ePan").value = c ? c.pan : "";
+  $("ePan").readOnly = !!c;
+  const pwd = TDS ? "Income Tax TDS password" : "Password";
+  $("ePwdLabel").textContent = c ? `New ${pwd.toLowerCase().replace("income tax tds", "Income Tax TDS")} (leave blank to keep the current one)` : pwd;
+  $("ePwd").required = !c;
+  $("ePwd").type = "password";
+  $("eActive").checked = c ? c.active : true;
+  $("eAdvance").checked = c ? c.advance : false;
+  $("editor").showModal();
+}
+$("addClient").onclick = () => openEditor();
+$("eCancel").onclick = () => $("editor").close();
+$("eShow").onchange = () => $("ePwd").type = $("eShow").checked ? "text" : "password";
+$("editForm").onsubmit = event => {
+  event.preventDefault();
+  run(async () => {
+    await api("/api/client", {new: !editing, name: $("eName").value, pan: $("ePan").value,
+      password: $("ePwd").value, active: $("eActive").checked, advance: $("eAdvance").checked});
+    $("editor").close();
+    await refresh();
+  })();
+};
+
+async function removeClients(pans, who) {
+  if (!pans.length) return alert("Tick at least one client first.");
+  if (!confirm(`Remove ${who}?\n\nThe login details are deleted from the ${TDS ? "TDS " : ""}Client master. `
+    + `Saved challans are hidden, and return if you add the same ${ID} again.`)) return;
+  await api("/api/remove", {pans});
+  pans.forEach(p => selected.delete(p));
+  await refresh();
+}
+$("removeSel").onclick = run(() => removeClients([...selected], `${selected.size} ticked client(s)`));
+if (TDS) {
+  document.title = "TDS Challans — IT Suite";
+  document.querySelector(".brand").innerHTML = "TDS Challans<small>Challans by TAN</small>";
+  document.querySelectorAll("th, option:not(#mTax option), label, input[placeholder]").forEach(node => {
+    if (node.placeholder) node.placeholder = node.placeholder.replace("PAN", "TAN");
+    node.childNodes.forEach(t => { if (t.nodeType === 3) t.textContent = t.textContent.replace(/^PAN$/, "TAN").replace(/^Instalment$/, "Quarter"); });
+  });
+  for (const page of ["advance", "messages"]) document.querySelector(`body > nav button[data-page="${page}"]`).hidden = true;
+  $("lTitle").parentElement.hidden = true;                       // the Advance Tax list panel
+  document.querySelector('#kList option[value="advance"]').remove();
+  $("eAdvance").parentElement.hidden = true;
+  $("dInst").previousElementSibling.textContent = "TDS by quarter";
+  $("sClient").closest("section").querySelector("h1").textContent = "Party-wise Quarterly Summary";
+  $("sClient").closest("section").querySelector(".sub").textContent =
+    "TDS paid by each deductor, quarter by quarter, by payment date. A payment made after 31 March for that year counts in Q4.";
+  Object.assign($("ePan"), {pattern: "[A-Za-z]{4}[0-9]{5}[A-Za-z]", title: "Like ABCD12345E"});
+}
+poll();
+</script>
+</body>
+</html>

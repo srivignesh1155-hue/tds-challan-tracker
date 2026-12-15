@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Client Master (TDS) — IT Suite</title>
+<link rel="stylesheet" href="/suite.css">
+<link rel="stylesheet" href="/nav.css">
+<style>
+  .filter label{display:flex;flex-direction:column;gap:4px;font:700 10px Arial,sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
+  th.group{text-align:center;border-bottom:1px solid var(--ink);}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Client Master</h1>
+  <p class="sub">Deductors for the TDS modules, one row per TAN, with TRACES and Income Tax TDS logins. Passwords are hidden unless you tick Show passwords, and are never written into a download.</p>
+  <div class="filter">
+    <input type="search" id="search" placeholder="Search name, PAN, TAN or user id">
+    <button class="btn red" id="add">+ Add deductor</button>
+    <button class="btn" id="import">Import from Excel…</button>
+    <a class="btn" href="/download/tds-sample.xlsx" download>⬇ Sample Excel</a>
+    <a class="btn" href="/download/tds-list.xlsx" download>⬇ My TDS list (to update)</a>
+  </div>
+  <div class="filter" id="filters" style="align-items:flex-end">
+    <label>State<select data-f="state"></select></label>
+    <label>TRACES password<select data-f="traces"></select></label>
+    <label>Income Tax TDS password<select data-f="it"></select></label>
+    <button class="btn small" id="clearFilters">Clear filters</button>
+    <label style="flex-direction:row;align-items:center"><input type="checkbox" id="showPwd"> Show passwords</label>
+  </div>
+  <p class="sub" id="count"></p>
+  <div class="selbar hidden" id="undoBar"><span id="undoText"></span><button class="btn small red" id="undo">↶ Undo</button></div>
+  <table>
+    <thead>
+      <tr><th colspan="4"></th><th class="group" colspan="2">TRACES</th><th class="group" colspan="2">Income Tax TDS login</th><th colspan="2"></th></tr>
+      <tr><th>#</th><th>Name</th><th>PAN</th><th>TAN</th><th>User id</th><th>Password</th><th>User id</th><th>Password</th><th>State</th><th></th></tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+</div>
+
+<div class="overlay hidden" id="editor">
+  <form class="modal" id="form">
+    <h3 id="eTitle"></h3>
+    <span class="label">Name</span><input type="text" id="eName" required>
+    <span class="label">PAN</span><input type="text" id="ePan" maxlength="10">
+    <span class="label">TAN</span><input type="text" id="eTan" required maxlength="10">
+    <span class="label">TRACES user id</span><input type="text" id="eTracesUser" autocomplete="off">
+    <span class="label" id="eTracesLabel"></span><input type="password" id="eTracesPwd" autocomplete="new-password">
+    <span class="label">Income Tax TDS user id</span><input type="text" id="eItUser" autocomplete="off">
+    <span class="label" id="eItLabel"></span><input type="password" id="eItPwd" autocomplete="new-password">
+    <p><label><input type="checkbox" id="eActive"> Active</label></p>
+    <div class="actions">
+      <button type="button" class="btn" id="eCancel">Cancel</button>
+      <button class="btn red">Save</button>
+    </div>
+  </form>
+</div>
+
+<script src="/nav.js"></script>
+<script src="/common.js"></script>
+<script>
+topNav('clients/tds');
+let list = [], editing = null;
+
+const FILTERS = {
+  state: r => r.active ? 'Active' : 'Inactive',
+  traces: r => r.has_traces ? 'Saved' : 'Missing',
+  it: r => r.has_it ? 'Saved' : 'Missing',
+};
+const filterBoxes = () => [...document.querySelectorAll('select[data-f]')];
+
+function fillFilters(){
+  filterBoxes().forEach(box => {
+    const keep = box.value, counts = {};
+    list.forEach(r => { const v = FILTERS[box.dataset.f](r); counts[v] = (counts[v] || 0) + 1; });
+    if(keep) counts[keep] = counts[keep] || 0;
+    box.innerHTML = '<option value="">All</option>' + Object.keys(counts).sort().map(v => `<option value="${esc(v)}">${esc(v)} (${counts[v]})</option>`).join('');
+    box.value = keep;
+  });
+}
+
+function render(){
+  fillFilters();
+  const q = $('search').value.trim().toLowerCase();
+  const shown = list.filter(r => (!q || `${r.name} ${r.pan} ${r.tan} ${r.traces_user} ${r.it_user}`.toLowerCase().includes(q))
+    && filterBoxes().every(box => !box.value || FILTERS[box.dataset.f](r) === box.value));
+  $('count').textContent = `Showing ${shown.length} of ${list.length} deductor(s)`;
+  $('rows').innerHTML = shown.map((r,i) => `<tr><td class="mono">${i+1}</td><td>${esc(r.name)}</td>
+    <td>${r.pan ? `<span class="tag">${esc(r.pan)}</span>` : '—'}</td>
+    <td><span class="tag">${esc(r.tan)}</span></td>
+    <td>${esc(r.traces_user) || '—'}</td><td style="white-space:nowrap">${secretCell('tds', r.tan, 'traces', r.has_traces)}</td><td>${esc(r.it_user) || '—'}</td><td style="white-space:nowrap">${secretCell('tds', r.tan, 'it', r.has_it)}</td>
+    <td><button class="btn small ${r.active?'':'dark'}" data-toggle="${esc(r.tan)}">${r.active?'Active':'Inactive'}</button></td>
+    <td style="white-space:nowrap"><button class="btn small" data-edit="${esc(r.tan)}">Edit</button> <button class="btn small" data-remove="${esc(r.tan)}">✕ Remove</button></td></tr>`).join('')
+    || `<tr><td colspan="10" class="empty">${list.length ? 'No match.' : 'No deductors yet. Download the Sample Excel, fill it, then Import from Excel.'}</td></tr>`;
+}
+
+async function load(){
+  await reveal('tds', $('showPwd').checked);
+  const data = await api('/api/tds');
+  list = data.rows;
+  $('undoBar').classList.toggle('hidden', !data.removed_count);
+  $('undoText').textContent = `Removed ${data.removed}` + (data.removed_count > 1 ? ` (and ${data.removed_count - 1} earlier)` : '');
+  render();
+}
+const change = (path, body) => api(path, body).then(load).catch(fail);
+
+function open(r){
+  editing = r;
+  $('form').reset();
+  $('eTitle').textContent = r ? 'Edit deductor' : 'Add deductor';
+  $('eName').value = r ? r.name : '';
+  $('ePan').value = r ? r.pan : '';
+  $('eTan').value = r ? r.tan : '';
+  $('eTan').readOnly = !!r;
+  $('eTracesUser').value = r ? r.traces_user : '';
+  $('eItUser').value = r ? r.it_user : '';
+  $('eTracesLabel').textContent = 'TRACES password' + (r && r.has_traces ? ' (blank keeps the saved one)' : '');
+  $('eItLabel').textContent = 'Income Tax TDS password' + (r && r.has_it ? ' (blank keeps the saved one)' : '');
+  $('eActive').checked = r ? r.active : true;
+  $('editor').classList.remove('hidden');
+}
+const close = () => $('editor').classList.add('hidden');
+
+$('search').oninput = render;
+$('filters').onchange = render;
+$('clearFilters').onclick = () => { filterBoxes().forEach(b => b.value = ''); $('search').value = ''; render(); };
+$('add').onclick = () => open(null);
+$('eCancel').onclick = close;
+$('undo').onclick = () => change('/api/tds/undo', {});
+$('showPwd').onchange = () => reveal('tds', $('showPwd').checked).then(render).catch(fail);
+$('rows').onclick = e => {
+  if(e.target.dataset.copy) return copySecret(e.target);
+  const {edit, toggle, remove} = e.target.dataset;
+  const find = tan => list.find(r => r.tan === tan);
+  if(edit) open(find(edit));
+  if(toggle) change('/api/tds/active', {tans:[toggle], active: !find(toggle).active});
+  if(remove) change('/api/tds/remove', {tan: remove});
+};
+$('form').onsubmit = e => {
+  e.preventDefault();
+  api('/api/tds/save', {new: !editing, name: $('eName').value, pan: $('ePan').value, tan: $('eTan').value,
+      traces_user: $('eTracesUser').value, traces_password: $('eTracesPwd').value,
+      it_user: $('eItUser').value, it_password: $('eItPwd').value, active: $('eActive').checked})
+    .then(() => { close(); return load(); }).catch(fail);
+};
+$('import').onclick = async () => {
+  try{
+    const {path} = await api('/api/browse', {kind:'file'});
+    if(!path) return;
+    const r = await api('/api/tds/import', {path});
+    await load();
+    popup('Import finished', `Added ${r.added}, updated ${r.updated}, unchanged ${r.unchanged}, rows with problems ${r.problems.length}`
+      + (r.problems.length ? '\n\n' + r.problems.slice(0, 15).join('\n') + (r.problems.length > 15 ? `\n… and ${r.problems.length - 15} more` : '') : ''));
+  }catch(e){ fail(e); }
+};
+load().catch(fail);
+</script>
+</body>
+</html>

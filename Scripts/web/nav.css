@@ -1,0 +1,11 @@
+/* Top tabs shared by every screen (also the payments screen, which has its own styles). */
+.itnav{display:flex;align-items:stretch;flex-wrap:wrap;background:#fff;border-bottom:1px solid #DAD7D2;min-height:56px;font-family:Arial,sans-serif;}
+.itnav a{text-decoration:none;color:#141414;font-weight:700;}
+.itnav .itbrand{display:flex;align-items:center;gap:8px;padding:0 16px;font-size:16px;}
+.itnav .itbrand span{background:#E5341C;color:#fff;padding:2px 6px;}
+.itnav .ittabs{display:flex;flex-wrap:wrap;margin-left:14px;}
+.itnav .ittabs a{display:block;padding:9px 16px;font-size:14px;}
+.itnav .ittabs a small{display:block;font-size:10px;color:#6B6B6B;}
+.itnav .ittabs a.on{background:#E5341C;color:#fff;}
+.itnav .ittabs a.on small{color:#F4B7AC;}
+.itnav .itmeta{margin-left:auto;display:flex;align-items:center;padding:0 16px;font-size:11px;font-weight:700;color:#6B6B6B;}

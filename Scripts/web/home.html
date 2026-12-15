@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IT Compliance Suite</title>
+<link rel="stylesheet" href="/suite.css">
+<link rel="stylesheet" href="/nav.css">
+<style>
+  .page{max-width:none;padding:14px 20px 20px;}
+  .page h1{font-size:22px;margin:0 0 2px;} .page .sub{margin:0 0 8px;}
+  .stats{margin-bottom:12px;} .stat{padding:8px 14px;} .stat b{font-size:24px;}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;}
+  .card{background:var(--panel);border:1px solid var(--rule);padding:14px;display:flex;flex-direction:column;gap:6px;}
+  .card h2{font-size:17px;margin:0;} .card .sub{flex:1;margin:0;}
+  .run{color:var(--green);font:700 11px Arial,sans-serif;}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Income Tax Compliance Suite</h1>
+  <p class="sub">One client master for every tool. Open a tool from its card or the tabs above.</p>
+  <div class="stats" id="stats"></div>
+  <div class="cards" id="cards"></div>
+  <p style="margin-top:12px"><button class="btn small" id="quit">Close the suite</button></p>
+</div>
+<script src="/nav.js"></script>
+<script src="/common.js"></script>
+<script>
+topNav('home');
+async function load(){
+  const d = await api('/api/home');
+  $('stats').innerHTML = Object.entries(d.stats).map(([k,v]) => `<div class="stat"><b>${v}</b>${esc(k)}</div>`).join('');
+  $('cards').innerHTML = d.tools.map(t => `<div class="card"><div class="step">TOOL ${t.num}</div><h2>${esc(t.title)}</h2>
+    <p class="sub">${esc(t.blurb)}</p>${t.running ? '<span class="run">● RUNNING</span>' : ''}
+    <div><a class="btn red" href="${t.url}">Open</a></div></div>`).join('');
+}
+$('quit').onclick = () => ask('Close the suite', 'Any run in progress will stop.', 'Close now', async () => {
+  await api('/api/quit', {});
+  document.body.textContent = 'The suite is closed. You can close this tab.';
+});
+load().catch(fail);
+setInterval(() => load().catch(() => {}), 3000);
+</script>
+</body>
+</html>
